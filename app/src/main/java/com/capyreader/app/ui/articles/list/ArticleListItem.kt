@@ -33,7 +33,7 @@ fun ArticleListItem(
     Surface(
         color = colors.containerColor,
     ) {
-        val leadingSize = 16.dp
+        val leadingSize = 32.dp
 
         val overlineStartPadding = if (leadingContent != null) {
             leadingSize + VerticalPadding

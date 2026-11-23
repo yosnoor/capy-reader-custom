@@ -62,8 +62,8 @@ android {
         create("gplay") {
             dimension = "license"
             isDefault = true
-            apply(plugin = "com.google.gms.google-services")
-            apply(plugin = "com.google.firebase.crashlytics")
+            plugins.apply("com.google.gms.google-services")
+            plugins.apply("com.google.firebase.crashlytics")
         }
     }
 
