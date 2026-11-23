@@ -20,6 +20,14 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: "21"
+      - name: Diagnose Google Maven access
+        run: |
+          echo "Checking Google Maven..."
+          curl -IL --max-time 30 https://dl.google.com/dl/android/maven2/
+
+          echo "Checking AGP 9.5.2 artifact..."
+          curl -IL --max-time 30 \
+            https://dl.google.com/dl/android/maven2/com/android/application/com.android.application.gradle.plugin/9.5.2/com.android.application.gradle.plugin-9.5.2.pom
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
       - name: Run tests
