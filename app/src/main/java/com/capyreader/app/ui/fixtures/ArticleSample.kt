@@ -17,7 +17,7 @@ class ArticleSample : PreviewParameterProvider<Article> {
                 title = "How to use the Galaxy S24's AI photo editing tool",
                 author = "Andrew Romero",
                 contentHTML = "<div>Test</div>",
-                imageURL = null,
+                imageURL = "https://example.com/image.jpg",
                 summary = "Test article here",
                 url = URL("https://9to5google.com/?p=605559"),
                 updatedAt = ZonedDateTime.of(2024, 2, 11, 8, 33, 0, 0, ZoneOffset.UTC),

@@ -1,11 +1,9 @@
 package com.capyreader.app.ui.articles.reader
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,10 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -76,7 +72,6 @@ import com.jocmp.mallet.LinearListItem
 import com.jocmp.mallet.LinearTable
 import com.jocmp.mallet.LinearTableCellItemType
 import com.jocmp.mallet.LinearText
-import com.jocmp.mallet.LinearTextAnnotation
 import com.jocmp.mallet.LinearTextAnnotationLink
 import com.jocmp.mallet.LinearTextBlockStyle
 import com.jocmp.mallet.LinearVideo
@@ -89,7 +84,7 @@ import org.koin.compose.koinInject
 
 private const val MAX_IMAGE_WIDTH_PX = 2000
 private const val PLACEHOLDER_ASPECT_RATIO = 3f / 2f
-private val DEFAULT_VIDEO_ASPECT_RATIO = 16f / 9f
+private const val DEFAULT_VIDEO_ASPECT_RATIO = 16f / 9f
 
 private val VIDEO_MEASURE_TIMEOUT = 3.seconds
 private val CORNER_SHAPE = RoundedCornerShape(3.dp)
@@ -304,7 +299,6 @@ fun CodeBlockElement(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ImageElement(
     image: LinearImage,
@@ -378,6 +372,7 @@ fun ImageElement(
                 },
                 onError = { failed = true },
                 modifier = sizeModifier
+                    .clip(RoundedCornerShape(10.dp))
                     .combinedClickable(
                         onClick = { actions.onImageClick(image) },
                         onLongClick = { actions.onImageLongPress(source.imgUri) },
