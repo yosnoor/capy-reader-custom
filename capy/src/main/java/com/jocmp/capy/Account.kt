@@ -63,6 +63,7 @@ data class Account(
     private val userAgent: () -> String,
     private val acceptLanguage: String,
     private val localHttpClient: OkHttpClient = LocalOkHttpClient.forAccount(path = cacheDirectory),
+    val onStatusChanged: (() -> Unit)? = null,
     val delegate: AccountDelegate = when (source) {
         Source.LOCAL -> LocalAccountDelegate(
             database = database,
@@ -316,6 +317,8 @@ data class Account(
             }
         }
 
+        onStatusChanged?.invoke()
+
         return Result.success(Unit)
     }
 
@@ -326,6 +329,8 @@ data class Account(
                 queueStatus(articleID, SyncStatus.Key.STARRED, flag = false)
             }
         }
+
+        onStatusChanged?.invoke()
 
         return Result.success(Unit)
     }
@@ -429,10 +434,12 @@ data class Account(
                     val changesetIDs = articleRecords.filterUnreadStatuses(batchIDs)
 
                     articleRecords.markAllRead(changesetIDs, lastReadAt = lastReadAt)
-                    SyncStatus.Key.READ.queueStatuses(changesetIDs, flag = true)
+                    queueReadStatuses(changesetIDs)
                 }
             }
         }
+
+        onStatusChanged?.invoke()
 
         return Result.success(Unit)
     }
@@ -449,6 +456,8 @@ data class Account(
             }
         }
 
+        onStatusChanged?.invoke()
+
         return Result.success(Unit)
     }
 
@@ -457,9 +466,9 @@ data class Account(
         syncStatusRecords.insertStatus(articleID = articleID, key = key, flag = flag)
     }
 
-    private fun SyncStatus.Key.queueStatuses(articleIDs: List<String>, flag: Boolean) {
+    private fun queueReadStatuses(articleIDs: List<String>) {
         if (source == Source.LOCAL || articleIDs.isEmpty()) return
-        syncStatusRecords.insertStatuses(articleIDs = articleIDs, key = this, flag = flag)
+        syncStatusRecords.insertStatuses(articleIDs = articleIDs, key = SyncStatus.Key.READ, flag = true)
     }
 
     suspend fun fetchFullContent(article: Article): Result<String> {

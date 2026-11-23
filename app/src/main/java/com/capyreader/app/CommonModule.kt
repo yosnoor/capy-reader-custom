@@ -12,6 +12,10 @@ import com.jocmp.capy.ClientCertManager
 import com.jocmp.capy.DatabaseProvider
 import com.jocmp.capy.PreferenceStoreProvider
 import com.jocmp.capy.accounts.httpClientBuilder
+import com.capyreader.app.ui.widget.WidgetUpdater
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
@@ -25,17 +29,22 @@ internal val common = module {
     single<DatabaseProvider> { AndroidDatabaseProvider(context = get()) }
     single<ClientCertManager> { AndroidClientCertManager(context = get()) }
     single {
-        val userAgent = lazy { WebSettings.getDefaultUserAgent(androidContext()) }
+        val userAgent by lazy { WebSettings.getDefaultUserAgent(androidContext()) }
+        val context = androidContext()
         AccountManager(
-            rootFolder = androidContext().filesDir.toURI(),
+            rootFolder = context.filesDir.toURI(),
             databaseProvider = get(),
-            cacheDirectory = androidContext().cacheDir.toURI(),
+            cacheDirectory = context.cacheDir.toURI(),
             preferenceStoreProvider = get(),
             faviconPolicy = AppFaviconPolicy(get()),
             clientCertManager = get(),
-            userAgent = { userAgent.value },
+            userAgent = { userAgent },
             acceptLanguage = Locale.getDefault().toAcceptLanguageTag(),
-        )
+        ) {
+            CoroutineScope(Dispatchers.IO).launch {
+                WidgetUpdater.update(context)
+            }
+        }
     }
     single { AppPreferences(get()) }
     single { RefreshScheduler(get(), get()) }

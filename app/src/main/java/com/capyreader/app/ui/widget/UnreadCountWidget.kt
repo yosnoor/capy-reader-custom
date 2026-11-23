@@ -33,7 +33,7 @@ class UnreadCountWidget : GlanceAppWidget() {
     @Composable
     private fun Content() {
         val account = repository.account
-        if (repository.isLoggedIn && account != null) {
+        if ((repository.isLoggedIn) && (account != null)) {
             val count by account.countUnread(filter = ArticleFilter.Articles(ArticleStatus.UNREAD), query = null).collectAsState(0L)
 
             UnreadCountLayout(count = count)

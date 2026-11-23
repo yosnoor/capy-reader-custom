@@ -188,25 +188,28 @@ dependencies {
     testImplementation(libs.tests.robolectric)
     testImplementation(libs.tests.turbine)
     testImplementation(libs.tests.work.testing)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.tests.androidx.test.ext)
     androidTestImplementation(libs.tests.androidx.espresso.core)
     androidTestImplementation(libs.tests.androidx.ui.junit4)
     androidTestImplementation(libs.tests.androidx.uiautomator)
     androidTestImplementation(libs.mockwebserver3)
+    debugImplementation(platform(libs.androidx.compose.bom))
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.tests.androidx.ui.manifest)
 }
 
 tasks.register("useGMSDebugFile") {
     description = "Copies the debug google-services.json file if file is missing."
+    val dir = projectDir
     doLast {
         val googleServicesFile = "google-services.json"
-        if (!file("${project.projectDir}/$googleServicesFile").exists()) {
+        if (!file("$dir/$googleServicesFile").exists()) {
             val debugOnlyFile = "google-services-debug-only.json"
             println("$googleServicesFile file is missing. Copying $debugOnlyFile")
             copy {
-                from("${project.projectDir}/$debugOnlyFile")
-                into(project.projectDir)
+                from("$dir/$debugOnlyFile")
+                into(dir)
                 rename { googleServicesFile }
             }
         }

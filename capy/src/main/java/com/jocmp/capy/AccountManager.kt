@@ -17,6 +17,7 @@ class AccountManager(
     private val clientCertManager: ClientCertManager = ClientCertManager { builder, _ -> builder },
     private val userAgent: () -> String,
     private val acceptLanguage: String,
+    private val onStatusChanged: (() -> Unit)? = null,
 ) {
     fun findByID(
         id: String,
@@ -79,7 +80,7 @@ class AccountManager(
     private fun buildAccount(
         path: File,
         database: Database,
-        preferences: AccountPreferences = preferenceStoreProvider.build(path.name)
+        preferences: AccountPreferences = preferenceStoreProvider.build(path.name),
     ): Account {
         val id = path.name
         val pathURI = path.toURI()
@@ -96,6 +97,7 @@ class AccountManager(
             clientCertManager = clientCertManager,
             userAgent = userAgent,
             acceptLanguage = acceptLanguage,
+            onStatusChanged = onStatusChanged,
         )
     }
 
