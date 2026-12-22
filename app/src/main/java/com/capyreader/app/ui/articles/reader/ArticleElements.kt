@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -63,16 +64,22 @@ import coil3.request.ImageRequest
 import coil3.size.Precision
 import coil3.size.Size
 import com.capyreader.app.R
+import com.capyreader.app.ui.articles.reader.math.MathElement
+import com.capyreader.app.ui.articles.reader.math.inlineMathContent
+import com.capyreader.app.ui.articles.reader.math.mathEmPx
+import com.capyreader.app.ui.articles.reader.math.rememberInlineMath
 import com.capyreader.app.ui.components.ShareLink
 import com.jocmp.mallet.LinearAudio
 import com.jocmp.mallet.LinearBlockQuote
 import com.jocmp.mallet.LinearElement
 import com.jocmp.mallet.LinearImage
 import com.jocmp.mallet.LinearListItem
+import com.jocmp.mallet.LinearMath
 import com.jocmp.mallet.LinearTable
 import com.jocmp.mallet.LinearTableCellItemType
 import com.jocmp.mallet.LinearText
 import com.jocmp.mallet.LinearTextAnnotationLink
+import com.jocmp.mallet.LinearTextAnnotationMath
 import com.jocmp.mallet.LinearTextBlockStyle
 import com.jocmp.mallet.LinearVideo
 import com.jocmp.mallet.toTableData
@@ -165,6 +172,14 @@ fun ArticleElement(
                 modifier = modifier,
             )
         }
+
+        is LinearMath -> MathElement(
+            math = element,
+            idToIndex = idToIndex,
+            actions = actions,
+            allowHorizontalScroll = allowHorizontalScroll,
+            modifier = modifier,
+        )
     }
 }
 
@@ -216,10 +231,26 @@ fun TextElement(
     modifier: Modifier = Modifier,
     softWrap: Boolean = true,
 ) {
+    val renderMath = LocalReaderStyle.current.renderMath
+    val mathAnnotations = remember(linearText) {
+        linearText.annotations.filter { it.data is LinearTextAnnotationMath }
+    }
+    val mathEmPx = mathEmPx(fontSize = LocalTextStyle.current.fontSize)
+    val inlineMath = if (renderMath && mathEmPx != null && mathAnnotations.isNotEmpty()) {
+        rememberInlineMath(annotations = mathAnnotations)
+    } else {
+        emptyMap()
+    }
     val annotated = linearText.toAnnotatedString(
         idToIndex = idToIndex,
         onLinkClick = actions.onLinkClick,
+        renderedMath = inlineMath.keys,
     )
+    val density = LocalDensity.current
+    val mathColor = LocalTextStyle.current.color.takeOrElse { LocalContentColor.current }
+    val inlineContent = remember(inlineMath, mathEmPx, density, mathColor) {
+        inlineMathContent(renders = inlineMath, emPx = mathEmPx ?: 0f, density = density, color = { mathColor })
+    }
     val links = remember(linearText) { linearText.links }
     val haptics = LocalHapticFeedback.current
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -228,6 +259,7 @@ fun TextElement(
         Text(
             text = annotated,
             softWrap = softWrap,
+            inlineContent = inlineContent,
             onTextLayout = { layout = it },
             modifier = modifier.longPressLink(
                 enabled = links.isNotEmpty(),

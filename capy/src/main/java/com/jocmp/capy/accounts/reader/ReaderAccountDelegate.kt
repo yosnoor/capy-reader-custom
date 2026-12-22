@@ -10,11 +10,11 @@ import com.jocmp.capy.accounts.ValidationError
 import com.jocmp.capy.accounts.feedbin.FeedbinAccountDelegate.Companion.MAX_CREATE_UNREAD_LIMIT
 import com.jocmp.capy.accounts.willAutoDelete
 import com.jocmp.capy.accounts.withErrorHandling
+import com.jocmp.capy.common.ContentFormatter
 import com.jocmp.capy.common.TimeHelpers
 import com.jocmp.capy.common.UnauthorizedError
 import com.jocmp.capy.common.launchIO
 import com.jocmp.capy.common.transactionWithErrorHandling
-import com.jocmp.capy.common.unwrapCDATA
 import com.jocmp.capy.common.withResult
 import com.jocmp.capy.db.Database
 import com.jocmp.capy.logging.CapyLog
@@ -43,7 +43,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import org.jsoup.Jsoup
 import retrofit2.Response
 import java.io.IOException
 import java.time.ZonedDateTime
@@ -406,7 +405,8 @@ internal class ReaderAccountDelegate(
         } else {
             refreshArticleState()
 
-            val ids = fetchAllItemIDs(stream = stream)
+            // Without the cutoff, auto-deleted articles would be listed again as new arrivals.
+            val ids = fetchAllItemIDs(stream = stream, since = cutoffDate?.toEpochSecond())
 
             if (ids != null) {
                 articleRecords.createStatuses(articleIDs = ids)
@@ -419,6 +419,7 @@ internal class ReaderAccountDelegate(
     private suspend fun fetchAllItemIDs(
         stream: Stream,
         excludedStream: Stream? = null,
+        since: Long? = null,
     ): List<String>? {
         val allIDs = mutableListOf<String>()
         var continuation: String? = null
@@ -427,6 +428,7 @@ internal class ReaderAccountDelegate(
             val response = googleReader.streamItemsIDs(
                 stream = stream,
                 excludedStream = excludedStream,
+                since = since,
                 count = STREAM_ITEMS_PAGE_SIZE,
                 continuation = continuation,
             )
@@ -526,7 +528,8 @@ internal class ReaderAccountDelegate(
 
     private fun saveArticles(items: List<Item>, cutoffDate: ZonedDateTime?) {
         val articles = items.filterNot { item ->
-            willAutoDelete(
+            database.willAutoDelete(
+                articleID = item.hexID,
                 publishedAt = item.published,
                 read = item.read,
                 starred = item.starred,
@@ -536,7 +539,7 @@ internal class ReaderAccountDelegate(
 
         val summaries = mutableMapOf<String, String?>()
         articles.forEach { item ->
-            summaries[item.hexID] = item.summary.content?.let { Jsoup.parse(it.unwrapCDATA()).text() }
+            summaries[item.hexID] = item.summary.content?.let { ContentFormatter.plainText(it) }
         }
 
         database.transactionWithErrorHandling {

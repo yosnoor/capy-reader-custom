@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation3.runtime.NavKey
 import com.capyreader.app.preferences.AppPreferences
 import com.capyreader.app.preferences.EInkDevice
+import com.capyreader.app.sync.SendArticleStatusWorker
 import com.capyreader.app.ui.App
 import com.capyreader.app.ui.AppMotionDurationScale
 import com.capyreader.app.ui.DeepLink
@@ -21,8 +22,11 @@ import com.capyreader.app.ui.Route
 import com.capyreader.app.ui.articles.detail.LocalPageTurnKeys
 import com.capyreader.app.ui.articles.detail.PageTurnKeys
 import com.capyreader.app.ui.widget.WidgetUpdater
+import com.jocmp.capy.Account
 import com.jocmp.capy.ArticleStatus
+import com.jocmp.capy.accounts.Source
 import kotlinx.coroutines.launch
+import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 
 class MainActivity : BaseActivity() {
@@ -72,6 +76,13 @@ class MainActivity : BaseActivity() {
         super.onPause()
         lifecycleScope.launch {
             WidgetUpdater.update(applicationContext)
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations && hasAccount && get<Account>().source != Source.LOCAL) {
+            SendArticleStatusWorker.enqueue(this)
         }
     }
 
